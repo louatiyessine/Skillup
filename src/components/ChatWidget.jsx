@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChatPanel from './ChatPanel'
 import Mascot from './Mascot'
@@ -7,31 +7,11 @@ import Mascot from './Mascot'
 // (Il n'est pas affiché sur /assistant : c'est MainLayout qui décide.)
 function ChatWidget({ messages, loading, error, onAsk, onRetry, onClear }) {
   const [open, setOpen] = useState(false)
-  // Référence vers le bouton rond : on lui rend le focus à la fermeture (accessibilité clavier).
-  const fabRef = useRef(null)
-
-  function closeChat() {
-    setOpen(false)
-    fabRef.current?.focus()
-  }
-
-  // Échap ferme le panneau.
-  useEffect(() => {
-    if (!open) return
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        fabRef.current?.focus()
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open])
 
   return (
     <div className="chat-widget">
       {open && (
-        <section id="chat-widget-panel" className="chat-widget__panel" aria-label="Assistant IA">
+        <section className="chat-widget__panel">
           <header className="chat-widget__header">
             <Mascot size={34} />
             <div className="flex-grow-1">
@@ -45,20 +25,19 @@ function ChatWidget({ messages, loading, error, onAsk, onRetry, onClear }) {
               title="Ouvrir en plein écran"
               onClick={() => setOpen(false)}
             >
-              <i className="bi bi-arrows-angle-expand" aria-hidden="true"></i>
+              <i className="bi bi-arrows-angle-expand"></i>
             </Link>
             <button
               type="button"
               className="icon-button icon-button--sm"
               aria-label="Fermer l'assistant"
-              onClick={closeChat}
+              onClick={() => setOpen(false)}
             >
-              <i className="bi bi-x-lg" aria-hidden="true"></i>
+              <i className="bi bi-x-lg"></i>
             </button>
           </header>
+
           <ChatPanel
-            compact
-            autoFocus
             messages={messages}
             loading={loading}
             error={error}
@@ -70,20 +49,13 @@ function ChatWidget({ messages, loading, error, onAsk, onRetry, onClear }) {
       )}
 
       <button
-        ref={fabRef}
         type="button"
         className={`chat-widget__fab ${open ? 'is-open' : ''}`}
-        aria-label={open ? "Fermer l'assistant" : "Ouvrir l'assistant IA"}
-        aria-expanded={open}
-        aria-controls={open ? 'chat-widget-panel' : undefined}
-        onClick={() => setOpen((prev) => !prev)}
+        aria-label="Ouvrir ou fermer l'assistant IA"
+        onClick={() => setOpen(!open)}
       >
-        {open ? (
-          <i className="bi bi-chevron-down" aria-hidden="true"></i>
-        ) : (
-          <Mascot size={44} mood={loading ? 'thinking' : 'happy'} />
-        )}
-        {loading && !open && <span className="chat-widget__pulse" aria-hidden="true"></span>}
+        {open ? <i className="bi bi-chevron-down"></i> : <Mascot size={44} mood={loading ? 'thinking' : 'happy'} />}
+        {loading && !open && <span className="chat-widget__pulse"></span>}
       </button>
     </div>
   )

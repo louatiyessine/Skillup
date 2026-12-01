@@ -5,37 +5,41 @@ import Sidebar from './Sidebar'
 import Toast from './Toast'
 
 /**
- * MainLayout = le "cadre" commun à toutes les pages (chapitre 7 : layouts imbriqués).
- * La Sidebar, la bulle de chat et le Toast restent affichés en permanence.
- * <Outlet /> est l'emplacement où React Router affiche la page de la route enfant active.
+ * MainLayout = le « cadre » commun à toutes les pages.
+ * La Sidebar, la bulle de chat et le Toast restent toujours affichés.
+ * <Outlet /> est l'endroit où React Router affiche la page de la route enfant active.
  */
-function MainLayout({ sidebarProps, chatProps, toast, onCloseToast }) {
-  const { pathname } = useLocation()
+function MainLayout({ favorites, tasks, messages, loading, error, onAsk, onRetry, onClear, toast, onCloseToast }) {
+  const { pathname } = useLocation() // l'adresse actuelle, par exemple « /favoris »
 
-  // À chaque changement de page, on remonte en haut (comme un site classique).
+  // À chaque changement de page, on remonte en haut.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  // Sur /assistant, le chat est déjà en pleine page : pas de bulle flottante.
-  const showChatWidget = pathname !== '/assistant'
-
   return (
     <div className="app-shell">
-      <a href="#main-content" className="skip-link">
-        Aller au contenu
-      </a>
+      <Sidebar favorites={favorites} tasks={tasks} />
 
-      <Sidebar {...sidebarProps} />
-
-      <main id="main-content" className="app-main" tabIndex={-1}>
+      <main className="app-main">
         <div className="app-container">
-          {/* Ici s'affiche HomePage, ResourcesPage, FavoritesPage... selon l'URL */}
+          {/* Ici s'affiche HomePage, ResourcesPage, FavoritesPage... selon l'adresse */}
           <Outlet />
         </div>
       </main>
 
-      {showChatWidget && <ChatWidget {...chatProps} />}
+      {/* Sur /assistant, le chat est déjà en pleine page : pas de bulle flottante. */}
+      {pathname !== '/assistant' && (
+        <ChatWidget
+          messages={messages}
+          loading={loading}
+          error={error}
+          onAsk={onAsk}
+          onRetry={onRetry}
+          onClear={onClear}
+        />
+      )}
+
       <Toast toast={toast} onClose={onCloseToast} />
     </div>
   )

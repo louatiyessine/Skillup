@@ -1,15 +1,19 @@
-import { TASK_FILTERS } from '../utils/tasks'
+// Les 3 filtres : Toutes / En cours / Terminées.
+const FILTERS = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'en-cours', label: 'En cours' },
+  { id: 'terminee', label: 'Terminées' },
+]
 
-// Boutons Toutes / En cours / Terminées. `counts` = nombre de tâches par filtre.
+// `counts` = le nombre de tâches pour chaque filtre. `filter` = le filtre actif.
 function TaskFilters({ filter, counts, onChange }) {
   return (
-    <div className="segmented" role="group" aria-label="Filtrer les tâches">
-      {TASK_FILTERS.map((item) => (
+    <div className="segmented">
+      {FILTERS.map((item) => (
         <button
           key={item.id}
           type="button"
           className={`segmented__item ${filter === item.id ? 'is-active' : ''}`}
-          aria-pressed={filter === item.id}
           onClick={() => onChange(item.id)}
         >
           {item.label}

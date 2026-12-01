@@ -1,43 +1,25 @@
 import { useState } from 'react'
-import { isValidISODate, todayISO } from '../utils/dates'
-import { STATUS, STATUS_LABELS } from '../utils/tasks'
+import { todayISO } from '../utils/dates'
 
-const TITLE_MAX = 80
-const DESCRIPTION_MAX = 300
+// Valeurs de départ du formulaire (aussi utilisées pour le vider après l'ajout).
+const EMPTY_FORM = { title: '', description: '', dueDate: '', status: 'en-cours' }
 
-// id HTML de chaque champ (pour le focus après une erreur).
-const FIELD_IDS = {
-  title: 'task-title',
-  description: 'task-description',
-  dueDate: 'task-due',
-}
-
-const EMPTY_FORM = {
-  title: '',
-  description: '',
-  dueDate: '',
-  status: STATUS.PENDING,
-}
-
-// Validation : renvoie un objet { champ: 'message' }. Objet vide = formulaire valide.
+// Vérifie les champs. Renvoie un objet { champ: 'message' }. Objet vide = formulaire valide.
 function validate(formData) {
   const errors = {}
-  const title = formData.title.trim()
 
-  if (!title) {
+  if (formData.title.trim() === '') {
     errors.title = 'Le titre est obligatoire.'
-  } else if (title.length < 3) {
+  } else if (formData.title.trim().length < 3) {
     errors.title = 'Le titre doit contenir au moins 3 caractères.'
   }
 
-  if (formData.description.trim().length > DESCRIPTION_MAX) {
-    errors.description = `${DESCRIPTION_MAX} caractères maximum.`
+  if (formData.description.length > 300) {
+    errors.description = '300 caractères maximum.'
   }
 
-  if (!formData.dueDate) {
+  if (formData.dueDate === '') {
     errors.dueDate = 'La date limite est obligatoire.'
-  } else if (!isValidISODate(formData.dueDate)) {
-    errors.dueDate = "Cette date n'est pas valide."
   } else if (formData.dueDate < todayISO()) {
     // Les dates « AAAA-MM-JJ » se comparent correctement comme du texte.
     errors.dueDate = 'La date limite ne peut pas être dans le passé.'
@@ -47,31 +29,26 @@ function validate(formData) {
 }
 
 /**
- * Formulaire contrôlé d'ajout de tâche.
- * Un seul objet `formData` pour tous les champs + un objet `errors`.
+ * Formulaire CONTRÔLÉ d'ajout de tâche.
+ * Un seul objet `formData` pour tous les champs, et un objet `errors` pour les messages.
  */
 function TaskForm({ onAddTask }) {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
 
-  // Un seul gestionnaire pour tous les champs grâce à l'attribut `name`.
+  // Un seul gestionnaire pour tous les champs, grâce à l'attribut `name` de chaque champ.
   function handleChange(event) {
     const { name, value } = event.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }))
-    }
+    setFormData({ ...formData, [name]: value }) // [name] : le nom du champ modifié (title, dueDate...)
+    setErrors({ ...errors, [name]: '' }) // on efface l'erreur de ce champ
   }
 
   function handleSubmit(event) {
-    event.preventDefault()
-    const newErrors = validate(formData)
+    event.preventDefault() // évite le rechargement de la page
 
+    const newErrors = validate(formData)
     if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors)
-      // On place le curseur sur le premier champ en erreur.
-      const firstInvalid = ['title', 'description', 'dueDate'].find((field) => newErrors[field])
-      document.getElementById(FIELD_IDS[firstInvalid])?.focus()
+      setErrors(newErrors) // il y a des erreurs : on les affiche et on s'arrête
       return
     }
 
@@ -81,20 +58,20 @@ function TaskForm({ onAddTask }) {
       dueDate: formData.dueDate,
       status: formData.status,
     })
-    setFormData(EMPTY_FORM) // réinitialisation
+    setFormData(EMPTY_FORM) // on vide le formulaire
     setErrors({})
   }
 
   return (
     <form className="panel" onSubmit={handleSubmit} noValidate>
       <h2 className="panel__title">
-        <i className="bi bi-plus-circle me-2" aria-hidden="true"></i>
+        <i className="bi bi-plus-circle me-2"></i>
         Nouvelle tâche
       </h2>
 
       <div className="mb-3">
         <label htmlFor="task-title" className="form-label">
-          Titre <span className="text-danger" aria-hidden="true">*</span>
+          Titre <span className="text-danger">*</span>
         </label>
         <input
           id="task-title"
@@ -102,18 +79,11 @@ function TaskForm({ onAddTask }) {
           type="text"
           className={`form-control ${errors.title ? 'is-invalid' : ''}`}
           placeholder="Ex. : Réviser le chapitre 4 (useEffect)"
-          maxLength={TITLE_MAX}
+          maxLength={80}
           value={formData.title}
           onChange={handleChange}
-          aria-invalid={Boolean(errors.title)}
-          aria-describedby={errors.title ? 'task-title-error' : undefined}
-          aria-required="true"
         />
-        {errors.title && (
-          <div id="task-title-error" className="invalid-feedback">
-            {errors.title}
-          </div>
-        )}
+        {errors.title && <div className="invalid-feedback">{errors.title}</div>}
       </div>
 
       <div className="mb-3">
@@ -128,25 +98,15 @@ function TaskForm({ onAddTask }) {
           placeholder="Ce que tu dois faire, les pages à relire..."
           value={formData.description}
           onChange={handleChange}
-          aria-invalid={Boolean(errors.description)}
-          aria-describedby={
-            errors.description ? 'task-description-help task-description-error' : 'task-description-help'
-          }
         ></textarea>
-        <div id="task-description-help" className="form-text">
-          {formData.description.length}/{DESCRIPTION_MAX}
-        </div>
-        {errors.description && (
-          <div id="task-description-error" className="invalid-feedback d-block">
-            {errors.description}
-          </div>
-        )}
+        <div className="form-text">{formData.description.length}/300</div>
+        {errors.description && <div className="invalid-feedback d-block">{errors.description}</div>}
       </div>
 
       <div className="row g-3 mb-4">
         <div className="col-sm-6">
           <label htmlFor="task-due" className="form-label">
-            Date limite <span className="text-danger" aria-hidden="true">*</span>
+            Date limite <span className="text-danger">*</span>
           </label>
           <input
             id="task-due"
@@ -156,15 +116,8 @@ function TaskForm({ onAddTask }) {
             min={todayISO()}
             value={formData.dueDate}
             onChange={handleChange}
-            aria-invalid={Boolean(errors.dueDate)}
-            aria-describedby={errors.dueDate ? 'task-due-error' : undefined}
-            aria-required="true"
           />
-          {errors.dueDate && (
-            <div id="task-due-error" className="invalid-feedback">
-              {errors.dueDate}
-            </div>
-          )}
+          {errors.dueDate && <div className="invalid-feedback">{errors.dueDate}</div>}
         </div>
         <div className="col-sm-6">
           <label htmlFor="task-status" className="form-label">
@@ -177,17 +130,14 @@ function TaskForm({ onAddTask }) {
             value={formData.status}
             onChange={handleChange}
           >
-            {Object.values(STATUS).map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
+            <option value="en-cours">En cours</option>
+            <option value="terminee">Terminée</option>
           </select>
         </div>
       </div>
 
       <button type="submit" className="btn btn-primary w-100">
-        <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>
+        <i className="bi bi-plus-lg me-1"></i>
         Ajouter la tâche
       </button>
     </form>

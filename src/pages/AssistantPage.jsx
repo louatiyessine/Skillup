@@ -1,13 +1,9 @@
 import ChatPanel from '../components/ChatPanel'
 import PageHeader from '../components/PageHeader'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { getAiInfo } from '../services/aiService'
+import { aiInfo, isAiConfigured } from '../services/aiService'
 
 // Même chat que la bulle flottante, mais en pleine page.
 function AssistantPage({ messages, loading, error, onAsk, onRetry, onClear }) {
-  useDocumentTitle('Assistant IA')
-  const info = getAiInfo()
-
   return (
     <section>
       <PageHeader
@@ -33,7 +29,7 @@ function AssistantPage({ messages, loading, error, onAsk, onRetry, onClear }) {
         <aside className="col-xl-4">
           <div className="panel mb-4">
             <h2 className="panel__title">
-              <i className="bi bi-lightbulb me-2" aria-hidden="true"></i>
+              <i className="bi bi-lightbulb me-2"></i>
               Bien poser sa question
             </h2>
             <ul className="tips-list">
@@ -46,26 +42,26 @@ function AssistantPage({ messages, loading, error, onAsk, onRetry, onClear }) {
 
           <div className="panel">
             <h2 className="panel__title">
-              <i className="bi bi-cpu me-2" aria-hidden="true"></i>
+              <i className="bi bi-cpu me-2"></i>
               Service utilisé
             </h2>
             <dl className="info-list">
               <dt>Fournisseur</dt>
-              <dd>{info.provider}</dd>
+              <dd>{aiInfo.provider}</dd>
               <dt>Modèle</dt>
               <dd>
-                <code>{info.model}</code>
+                <code>{aiInfo.model}</code>
               </dd>
               <dt>Clé API</dt>
               <dd>
-                {info.configured ? (
+                {isAiConfigured() ? (
                   <span className="text-accent">
-                    <i className="bi bi-check-circle me-1" aria-hidden="true"></i>
+                    <i className="bi bi-check-circle me-1"></i>
                     Configurée (.env.local)
                   </span>
                 ) : (
                   <span className="text-warning">
-                    <i className="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+                    <i className="bi bi-exclamation-circle me-1"></i>
                     Manquante
                   </span>
                 )}

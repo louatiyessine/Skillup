@@ -1,5 +1,5 @@
 // En-tête commun à toutes les pages : icône, titre, sous-titre et actions.
-function PageHeader({ icon, title, subtitle, children }) {
+function PageHeader({ icon, title, subtitle }) {
   return (
     <header className="page-header">
       <div className="d-flex align-items-center gap-3">
@@ -11,7 +11,6 @@ function PageHeader({ icon, title, subtitle, children }) {
           {subtitle && <p className="page-header__subtitle">{subtitle}</p>}
         </div>
       </div>
-      {children && <div className="page-header__actions">{children}</div>}
     </header>
   )
 }

@@ -93,7 +93,6 @@ Autres commandes :
   src/components   composants reutilisables (cartes, formulaires, chat...)
   src/pages        une page par route
   src/services     appels aux API (openLibrary.js, aiService.js)
-  src/hooks        hooks personnalises (useLocalStorage, useAssistant...)
   src/utils        fonctions utilitaires (dates, statistiques des taches)
   src/styles       theme.css (palette, mise en page, composants)
 

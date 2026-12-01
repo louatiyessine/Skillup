@@ -6,10 +6,10 @@ import ProgressBar from '../components/ProgressBar'
 import TaskFilters from '../components/TaskFilters'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { getTaskStats, sortTasks, STATUS } from '../utils/tasks'
+import { getTaskStats, sortTasks } from '../utils/tasks'
 
-function progressMessage(stats) {
+// Petit message d'encouragement sous la barre de progression.
+function getProgressMessage(stats) {
   if (stats.total === 0) return 'Ajoute ta première tâche pour commencer.'
   if (stats.percent === 100) return 'Tout est terminé, bravo ! 🎉'
   if (stats.overdue > 0) return `${stats.overdue} tâche(s) en retard : on s'y met ?`
@@ -18,19 +18,20 @@ function progressMessage(stats) {
 }
 
 function RevisionsPage({ tasks, onAddTask, onToggleTask, onDeleteTask, onClearCompleted }) {
-  useDocumentTitle('Révisions')
-
+  // Filtre actif : 'all', 'en-cours' ou 'terminee'
   const [filter, setFilter] = useState('all')
 
-  function handleClearCompleted() {
-    // Confirmation, comme pour la suppression d'une seule tâche.
-    if (window.confirm(`Supprimer les ${stats.done} tâche(s) terminée(s) ?`)) onClearCompleted()
-  }
-
-  // Valeurs dérivées (calculées) : pas de state en double.
+  // Valeurs CALCULÉES à chaque rendu (pas de state en double).
   const stats = getTaskStats(tasks)
-  const counts = { all: stats.total, [STATUS.PENDING]: stats.pending, [STATUS.DONE]: stats.done }
-  const visibleTasks = sortTasks(filter === 'all' ? tasks : tasks.filter((task) => task.status === filter))
+  const counts = { all: stats.total, 'en-cours': stats.pending, terminee: stats.done }
+  const filteredTasks = filter === 'all' ? tasks : tasks.filter((task) => task.status === filter)
+  const visibleTasks = sortTasks(filteredTasks)
+
+  function handleClearCompleted() {
+    if (window.confirm(`Supprimer les ${stats.done} tâche(s) terminée(s) ?`)) {
+      onClearCompleted()
+    }
+  }
 
   return (
     <section>
@@ -51,7 +52,7 @@ function RevisionsPage({ tasks, onAddTask, onToggleTask, onDeleteTask, onClearCo
               </div>
               <ProgressBar value={stats.percent} label="Pourcentage de tâches terminées" />
               <p className="small text-muted-soft mt-2 mb-0">
-                {stats.done} / {stats.total} terminée(s) · {progressMessage(stats)}
+                {stats.done} / {stats.total} terminée(s) · {getProgressMessage(stats)}
               </p>
             </div>
           </div>
@@ -60,7 +61,7 @@ function RevisionsPage({ tasks, onAddTask, onToggleTask, onDeleteTask, onClearCo
             <TaskFilters filter={filter} counts={counts} onChange={setFilter} />
             {stats.done > 0 && (
               <button type="button" className="btn btn-sm btn-link text-muted-soft" onClick={handleClearCompleted}>
-                <i className="bi bi-trash3 me-1" aria-hidden="true"></i>
+                <i className="bi bi-trash3 me-1"></i>
                 Supprimer les terminées
               </button>
             )}
@@ -75,7 +76,7 @@ function RevisionsPage({ tasks, onAddTask, onToggleTask, onDeleteTask, onClearCo
               message={
                 tasks.length === 0
                   ? 'Utilise le formulaire pour planifier ta première révision.'
-                  : filter === STATUS.DONE
+                  : filter === 'terminee'
                     ? "Tu n'as encore terminé aucune tâche."
                     : 'Toutes tes tâches sont terminées !'
               }
