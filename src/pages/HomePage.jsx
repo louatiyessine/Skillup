@@ -2,10 +2,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import Mascot from '../components/Mascot'
 import ProgressBar from '../components/ProgressBar'
 import StatCard from '../components/StatCard'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getCoverUrl } from '../services/openLibrary'
 import { describeDeadline } from '../utils/dates'
-import { getTaskStats, sortTasks, STATUS } from '../utils/tasks'
+import { getTaskStats, sortTasks } from '../utils/tasks'
 
 const QUICK_QUESTIONS = [
   'Comment organiser mes révisions sur une semaine ?',
@@ -13,14 +12,8 @@ const QUICK_QUESTIONS = [
   'Donne-moi 3 astuces pour mieux mémoriser',
 ]
 
-function greeting() {
-  const hour = new Date().getHours()
-  if (hour < 5 || hour >= 18) return 'Bonsoir'
-  return 'Bonjour'
-}
-
 // Le message de Skilly change selon l'activité de l'utilisateur.
-function mascotTip(stats, favoritesCount) {
+function getMascotTip(stats, favoritesCount) {
   if (stats.overdue > 0) {
     return { mood: 'sad', text: `Tu as ${stats.overdue} tâche(s) en retard. On s'y met ensemble ?` }
   }
@@ -41,23 +34,28 @@ function mascotTip(stats, favoritesCount) {
  * reçus en props. Rien n'est stocké en double.
  */
 function HomePage({ favorites, tasks, onAsk, assistantBusy }) {
-  useDocumentTitle('Accueil')
   const navigate = useNavigate()
 
   const stats = getTaskStats(tasks)
-  const tip = mascotTip(stats, favorites.length)
-  const upcoming = sortTasks(tasks.filter((task) => task.status === STATUS.PENDING)).slice(0, 4)
-  const recentFavorites = favorites.slice(-4).reverse() // slice crée une copie : reverse est sans danger
+  const tip = getMascotTip(stats, favorites.length)
+  const hour = new Date().getHours()
+  const greeting = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour'
+
+  // 4 prochaines tâches en cours (les plus proches en premier)
+  const upcoming = sortTasks(tasks.filter((task) => task.status === 'en-cours')).slice(0, 4)
+  // 4 derniers favoris (les plus récents en premier). slice() fait une copie : reverse() est sans danger.
+  const recentFavorites = favorites.slice(-4).reverse()
 
   function handleQuickQuestion(question) {
-    if (onAsk(question)) navigate('/assistant') // on change de page seulement si la question est partie
+    onAsk(question)
+    navigate('/assistant')
   }
 
   return (
     <div className="home">
       <section className="hero">
         <div className="hero__content">
-          <p className="hero__eyebrow">{greeting()} 👋</p>
+          <p className="hero__eyebrow">{greeting} 👋</p>
           <h1 className="hero__title">
             Apprends, révise, <span className="text-gradient">progresse.</span>
           </h1>
@@ -67,11 +65,11 @@ function HomePage({ favorites, tasks, onAsk, assistantBusy }) {
           </p>
           <div className="d-flex flex-wrap gap-2">
             <Link to="/ressources" className="btn btn-primary btn-lg">
-              <i className="bi bi-book me-2" aria-hidden="true"></i>
+              <i className="bi bi-book me-2"></i>
               Explorer le catalogue
             </Link>
             <Link to="/revisions" className="btn btn-outline-light btn-lg">
-              <i className="bi bi-calendar-check me-2" aria-hidden="true"></i>
+              <i className="bi bi-calendar-check me-2"></i>
               Planifier mes révisions
             </Link>
           </div>
@@ -149,18 +147,16 @@ function HomePage({ favorites, tasks, onAsk, assistantBusy }) {
               <ul className="cover-strip">
                 {recentFavorites.map((book) => (
                   <li key={book.id}>
-                    <Link to={`/ressources/${book.id}`} state={{ book }} className="cover-strip__item">
+                    <Link to={`/ressources/${book.id}`} className="cover-strip__item">
                       {book.coverId ? (
                         <img
                           src={getCoverUrl(book.coverId, 'M')}
                           alt=""
                           loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.style.visibility = 'hidden' // garde le fond dégradé
-                          }}
+                          onError={(event) => (event.target.style.visibility = 'hidden')}
                         />
                       ) : (
-                        <span className="cover-strip__placeholder" aria-hidden="true">
+                        <span className="cover-strip__placeholder">
                           <i className="bi bi-book-half"></i>
                         </span>
                       )}

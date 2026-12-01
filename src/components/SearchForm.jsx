@@ -1,26 +1,27 @@
 import { useState } from 'react'
-import { MIN_QUERY_LENGTH } from '../services/openLibrary'
+
+const MIN_LENGTH = 3 // l'API Open Library refuse les recherches de moins de 3 caractères
 
 /**
  * Formulaire de recherche CONTRÔLÉ.
- * Le texte tapé est dans le state local `text`. La recherche n'est envoyée au parent
- * (onSearch) qu'au moment de la validation du formulaire.
+ * Le texte tapé est dans le state `text`. Le parent est prévenu (onSearch)
+ * seulement quand on valide le formulaire.
  */
-function SearchForm({ initialValue = '', onSearch }) {
+function SearchForm({ initialValue, onSearch }) {
   const [text, setText] = useState(initialValue)
   const [error, setError] = useState('')
 
   function handleChange(event) {
     setText(event.target.value)
-    if (error) setError('') // on efface l'erreur dès que l'utilisateur corrige
+    setError('') // on efface l'erreur dès que l'utilisateur tape
   }
 
   function handleSubmit(event) {
-    event.preventDefault()
+    event.preventDefault() // évite le rechargement de la page
     const query = text.trim()
 
-    if (query.length > 0 && query.length < MIN_QUERY_LENGTH) {
-      setError(`Tape au moins ${MIN_QUERY_LENGTH} caractères.`)
+    if (query.length > 0 && query.length < MIN_LENGTH) {
+      setError(`Tape au moins ${MIN_LENGTH} caractères.`)
       return
     }
     onSearch(query)
@@ -33,12 +34,12 @@ function SearchForm({ initialValue = '', onSearch }) {
   }
 
   return (
-    <form className="search-form" role="search" onSubmit={handleSubmit} noValidate>
+    <form className="search-form" onSubmit={handleSubmit}>
       <label htmlFor="search-input" className="visually-hidden">
         Rechercher une ressource
       </label>
       <div className="search-form__field">
-        <i className="bi bi-search" aria-hidden="true"></i>
+        <i className="bi bi-search"></i>
         <input
           id="search-input"
           type="search"
@@ -46,24 +47,18 @@ function SearchForm({ initialValue = '', onSearch }) {
           placeholder="Titre, auteur ou sujet (ex. : react, python, Victor Hugo)"
           value={text}
           onChange={handleChange}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'search-error' : undefined}
           autoComplete="off"
         />
         {text && (
           <button type="button" className="search-form__clear" aria-label="Effacer la recherche" onClick={handleClear}>
-            <i className="bi bi-x-circle-fill" aria-hidden="true"></i>
+            <i className="bi bi-x-circle-fill"></i>
           </button>
         )}
       </div>
       <button type="submit" className="btn btn-primary">
         Rechercher
       </button>
-      {error && (
-        <p id="search-error" className="search-form__error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <p className="search-form__error">{error}</p>}
     </form>
   )
 }

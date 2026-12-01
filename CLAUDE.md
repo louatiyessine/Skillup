@@ -65,12 +65,12 @@ Préférences exprimées :
 | IA | **Gemini par défaut** (`gemini-3.5-flash-lite`), **Groq possible** (`VITE_AI_PROVIDER=groq`, modèle `openai/gpt-oss-20b`). Modèle modifiable avec `VITE_AI_MODEL`. |
 | Navigation | Barre latérale verticale à gauche (burger sur mobile) |
 | Layout | **Routes imbriquées** (ajouté le 26 novembre, demande de l'enseignante) : route parente `/` avec `MainLayout` (même nom et même schéma que le chapitre 7, partie 1), pages en routes enfants (`index`, `ressources`...) affichées dans `<Outlet />`. Le state reste dans `App`, passé par props (pas de `useOutletContext`). `ScrollToTop.jsx` supprimé (son `useEffect` est dans `MainLayout`) ; c'est `MainLayout` qui cache la bulle sur `/assistant`. |
-| Assistant | Bouton flottant en bas à droite + page `/assistant`. **Même conversation** dans les deux (hook `useAssistant` appelé dans `App`). La bulle est cachée sur `/assistant`. |
+| Assistant | Bouton flottant en bas à droite + page `/assistant`. **Même conversation** dans les deux (state `messages`, `loading`, `error` dans `App`, passé par props). La bulle est cachée sur `/assistant`. |
 | Palette | Indigo et menthe (variables dans `theme.css`) |
 | Mascotte | « Skilly », SVG original (`Mascot.jsx`), humeurs `happy`, `thinking`, `sad`, `proud` |
 | État partagé | Pas de Context : state dans `App`, passé par **props** |
-| Persistance | Hook `useLocalStorage` (clés `skillup.favorites` et `skillup.tasks`) |
-| Recherche du catalogue | `q` et `cat` gardés dans l'URL (`useSearchParams`) pour que « Retour » depuis le détail conserve la recherche |
+| Persistance | Dans `App` : `useState` (valeur de départ lue dans localStorage) + un `useEffect` par liste qui réécrit à chaque changement (clés `skillup.favorites` et `skillup.tasks`). Plus de hook personnalisé. |
+| Recherche du catalogue | `query` et `categoryId` en `useState` dans `ResourcesPage` (plus de `useSearchParams`, décision du 30 novembre). Conséquence : « Retour » depuis le détail remet la recherche à zéro, et les sujets du détail ne sont plus cliquables. |
 | Git | `main` stable ; une branche par module ; messages `feat:`, `fix:`, `style:`, `refactor:`, `docs:`, `chore:` |
 
 Points vérifiés sur l'API Open Library : `q` doit faire **au moins 3 caractères** (sinon erreur 422) ; une recherche par `subject` seul fonctionne ; `works/{id}.json` renvoie `description` en chaîne **ou** objet `{ value }`, et `authors` ne contient que des clés (noms à récupérer via `/authors/{key}.json`) ; les couvertures redirigent vers archive.org (environ 2 s).
@@ -86,7 +86,7 @@ skillup/
 ├─ src/
 │  ├─ components/
 │  │   ├─ MainLayout.jsx      route parente (nom repris du chapitre 7) : Sidebar + <Outlet /> + ChatWidget (caché sur /assistant) + Toast ; remonte en haut à chaque changement de page
-│  │   ├─ Sidebar.jsx         NavLink + badges + progression + burger mobile (Échap pour fermer)
+│  │   ├─ Sidebar.jsx         NavLink + badges + progression + burger mobile
 │  │   ├─ Mascot.jsx          SVG de Skilly (props size, mood, animated, title ; useId)
 │  │   ├─ ChatWidget.jsx      bouton flottant + panneau (utilise ChatPanel)
 │  │   ├─ ChatPanel.jsx       chat réutilisé par ChatWidget ET AssistantPage
@@ -100,16 +100,12 @@ skillup/
 │  │                          RevisionsPage, AssistantPage, NotFoundPage
 │  ├─ services/
 │  │   ├─ openLibrary.js      searchBooks, getWork, getCoverUrl, CATEGORIES, pickDomain
-│  │   └─ aiService.js        askAssistant (Gemini ou Groq), getAiInfo, isAiConfigured
-│  ├─ hooks/
-│  │   ├─ useLocalStorage.js  useState + sauvegarde localStorage (JSON.parse protégé)
-│  │   ├─ useAssistant.js     messages, loading, error, ask, retry, clear
-│  │   └─ useDocumentTitle.js titre de l'onglet
+│  │   └─ aiService.js        askAssistant (Gemini ou Groq), aiInfo, isAiConfigured
 │  ├─ utils/
-│  │   ├─ dates.js            todayISO, addDays, daysUntil, formatDate, describeDeadline
-│  │   └─ tasks.js            STATUS, TASK_FILTERS, getTaskStats, sortTasks
+│  │   ├─ dates.js            todayISO, addDays, formatDate, describeDeadline, isLate
+│  │   └─ tasks.js            getTaskStats, sortTasks (statuts : 'en-cours' / 'terminee')
 │  ├─ styles/theme.css
-│  ├─ App.jsx                 state partagé + routes imbriquées (parent MainLayout, enfants = pages)
+│  ├─ App.jsx                 state partagé (favoris, tâches, chat, toast) + routes imbriquées (parent MainLayout, enfants = pages)
 │  └─ main.jsx                BrowserRouter + imports CSS
 ├─ .env.example               modèle sans clé (à copier en .env.local)
 ├─ README.txt                 exigé par l'enseignante
@@ -117,8 +113,8 @@ skillup/
 ```
 
 **Flux de données**
-- `App` possède `favorites`, `tasks` (via `useLocalStorage`) et la conversation IA (via `useAssistant`), et les passe aux pages par props avec les callbacks (`onToggleFavorite`, `onAddTask`, `onToggleTask`, `onDeleteTask`, `onClearCompleted`, `onAsk`, `onRetry`, `onClear`).
-- `ResourcesPage` : `books`, `total`, `page`, `loading`, `error` en state local ; `q` et `cat` dans l'URL.
+- `App` possède `favorites`, `tasks` (sauvegardés dans localStorage), la conversation IA (`messages`, `loading`, `error`) et le `toast`, et les passe aux pages par props avec les callbacks (`onToggleFavorite`, `onAddTask`, `onToggleTask`, `onDeleteTask`, `onClearCompleted`, `onAsk`, `onRetry`, `onClear`).
+- `ResourcesPage` : `query`, `categoryId`, `books`, `total`, `page`, `loading`, `error` en state local.
 - Statistiques, pourcentage de progression, listes filtrées et triées : **valeurs calculées** à chaque rendu, jamais stockées.
 
 **Liens entre modules** (bonus) : depuis le détail d'un livre, « Planifier la lecture » crée une tâche (avec `resourceId`) et « Demander à Skilly » envoie une question à l'assistant ; l'accueil propose des questions rapides à Skilly.
@@ -133,7 +129,16 @@ Une revue par 4 relecteurs automatiques a ensuite été faite ; corrections appl
 
 Fichiers supprimés : `Navbar.jsx` (remplacé par `Sidebar.jsx`), `src/assets/hero.png` et `public/icons.svg` (restes du modèle Vite).
 
-**Rien n'est encore commité** : tout est dans l'arbre de travail de `main`.
+**Simplification du code (30 novembre, branche `refactor/code-simple`)** : à la demande de Yessine, le code a été réécrit en plus simple pour que les étudiants puissent tout expliquer. Même fonctionnement et même design (`theme.css` et les classes CSS n'ont pas changé). Ce qui a changé :
+- Dossier `hooks/` supprimé : `useLocalStorage` et `useAssistant` sont devenus du code simple dans `App.jsx` ; `useDocumentTitle` supprimé (plus de titre d'onglet par page) ; `utils/id.js` supprimé (`Date.now()` comme identifiant).
+- `ResourceDetailPage` : plus d'aperçu transmis par `state` du `Link` ; la page affiche un spinner puis le livre quand l'API a répondu. Bouton « Retour » = `navigate(-1)`.
+- `openLibrary.js` : une fonction `getJson` avec messages d'erreur en français, sans délai maximum, sans filtre des cotes de bibliothèque, auteurs lus un par un (plus de `Promise.all`).
+- `aiService.js` : plus d'`AbortController` ; Gemini et Groq gérés avec un simple `if`. Toute erreur 400/401/403 donne le message « vérifie ta clé API ».
+- Plus de vérification des données abîmées de localStorage (`isValidTask`, `isValidBook`) ni de protection contre les réponses « Voir plus » arrivées en retard.
+- Accessibilité allégée : plus de `aria-hidden` sur les icônes, `aria-describedby`, lien d'évitement, gestion de la touche Échap ni du focus ; `label`/`htmlFor` et `aria-label` des boutons-icônes conservés.
+- `ask()` ne renvoie plus `true`/`false` : les boutons sont désactivés pendant une réponse de l'IA.
+
+**Rien n'est encore commité** : tout est dans l'arbre de travail.
 
 ---
 
@@ -142,7 +147,7 @@ Fichiers supprimés : `Navbar.jsx` (remplacé par `Sidebar.jsx`), `src/assets/he
 1. **Relecture par les étudiants** et liste des changements souhaités.
 2. ~~Tester l'assistant avec une vraie clé~~ : **fait le 20 novembre**. `.env.local` créé (clé Gemini de Yessine), réponses réelles OK, question de suivi OK. La clé a été collée dans le chat : **la régénérer après la soutenance** sur aistudio.google.com/apikey.
 3. **Git** : committer (idéalement par module) et pousser ; Mouhamed fait `git pull` puis `npm install`.
-4. **Comprendre le code** : explication fichier par fichier, en priorité `App.jsx`, `useLocalStorage.js`, `ResourcesPage.jsx` (useEffect + `ignore`), `TaskForm.jsx` (validation), `useAssistant.js`, `aiService.js`.
+4. **Comprendre le code** : explication fichier par fichier, en priorité `App.jsx` (localStorage, toast, chat), `ResourcesPage.jsx` (useEffect + `ignore`), `TaskForm.jsx` (validation), `aiService.js`.
 5. Répartition pour l'oral : **A** = modules 1 et 2, **B** = modules 3 et 4, 5 ensemble ; chacun doit savoir expliquer le module de l'autre.
 6. **Livraison** : zip sans `node_modules` (ni `dist`, ni `.env.local`), test sur une copie propre (`npm install`, `npm run dev`).
 7. **Préparation de l'oral** puis **QCM de révision sur les chapitres 5, 6 et 7** (l'écrit pèse 70 %).
@@ -157,7 +162,7 @@ Fichiers supprimés : `Navbar.jsx` (remplacé par `Sidebar.jsx`), `src/assets/he
 - [x] Données et callbacks passés par props.
 - [x] 7 routes (dont `/ressources/:id` et `*`), `NavLink` avec état actif.
 - [x] Chargement, erreurs et résultats vides gérés.
-- [x] Favoris et tâches persistés (`JSON.parse` protégé).
+- [x] Favoris et tâches persistés dans localStorage.
 - [x] Clé IA uniquement dans `.env.local`, `.env.local` ignoré par Git, `.env.example` sans clé.
 - [ ] Dire à l'oral : une variable `VITE_` est visible dans le code envoyé au navigateur.
 - [x] Bouton « Poser la question » désactivé si vide et pendant le chargement.
@@ -165,7 +170,7 @@ Fichiers supprimés : `Navbar.jsx` (remplacé par `Sidebar.jsx`), `src/assets/he
 - [x] `README.txt` à la racine.
 - [ ] Zip sans `node_modules`, testé sur une copie propre.
 - [x] `npm run build` et `npm run lint` sans erreur.
-- [x] Accessibilité : `label`/`htmlFor`, `aria-label` sur les boutons-icônes, `role="alert"`, `lang="fr"`, lien d'évitement.
+- [x] Accessibilité de base : `label`/`htmlFor`, `aria-label` sur les boutons-icônes, `role="alert"` sur les erreurs, `lang="fr"`.
 - [ ] **StrictMode** : en développement, les effets s'exécutent deux fois (normal, à savoir expliquer).
 
 ---
@@ -175,8 +180,8 @@ Fichiers supprimés : `Navbar.jsx` (remplacé par `Sidebar.jsx`), `src/assets/he
 - **Chapitres vus avec QCM** : 1 à 4, plus un QCM de révision orienté projet.
 - **Chapitre 5 (formulaires)** : expliqué, compris. Pas de QCM.
 - **Chapitre 6 (API REST, fetch, async/await)** : lu mais **pas encore enseigné** : à expliquer avec `openLibrary.js` et `aiService.js`.
-- **Chapitre 7 (React Router)** : expliqué à l'étape 2. Nouveautés dans le code à expliquer : `useSearchParams`, `useNavigate`, `useLocation` (state de navigation).
-- **Notions nouvelles introduites par le code complet** (à expliquer) : hooks personnalisés, `useRef`, `useId`, `key` pour réinitialiser un composant, `AbortController`, `Promise.all`, `crypto.randomUUID()`, `URLSearchParams`.
+- **Chapitre 7 (React Router)** : expliqué à l'étape 2. Nouveautés dans le code à expliquer : `useNavigate`, `useParams`.
+- **Notions nouvelles dans le code** (à expliquer) : `useRef` (défilement du chat), `useId` (Mascot), `key` pour réinitialiser un composant (`SearchForm`), `useNavigate`, `new Set()`, `encodeURIComponent`. Après la simplification du 30 novembre, il n'y a plus de hooks personnalisés, de `AbortController`, de `Promise.all` ni de `crypto.randomUUID()`.
 - QCM : options de longueur équivalente, bonne réponse pas toujours la plus longue ni à la même place.
 
 ---
